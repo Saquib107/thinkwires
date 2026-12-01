@@ -92,6 +92,7 @@ const normalizeArticle = (art, isFeatured = false) => {
     badgeBg: art.badgeBg || '#dbeafe',
     badgeColor: art.badgeColor || '#1e40af',
     subCategory: art.subCategory || art.category || 'Insights',
+    telemetry: art.telemetry || null,
     author: {
       name: authorName,
       role: authorRole,

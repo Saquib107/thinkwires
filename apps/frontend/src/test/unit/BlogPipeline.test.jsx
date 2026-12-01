@@ -4,6 +4,7 @@ import { screen } from '@testing-library/react';
 import { renderWithProviders } from '../test-utils';
 import BlogCard from '../../components/BlogComponents/BlogCard';
 import FeaturedArticle from '../../components/BlogComponents/FeaturedArticle';
+import BlogPage from '../../pages/BlogPage';
 import { resolveArticleImage, sanitizeAndFormatArticleHtml } from '../../utils/blogHelpers';
 
 const emojiRegex = /[\u{1F300}-\u{1F9FF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
@@ -114,5 +115,31 @@ describe('Blog Pipeline - Frontend Components & Display', () => {
     expect(clean).not.toContain('&nbsp;');
     expect(clean).toContain('Real content');
     expect(clean).toContain('https://example.com/chart.png');
+  });
+
+  it('displays the November 2026 Technology Bulletin blog directly on BlogPage and opens full reader modal', async () => {
+    const { user } = renderWithProviders(<BlogPage />);
+
+    const titleEl = await screen.findByText(
+      /November 2026 Technology Bulletin: AI, Cloud & Cybersecurity/i,
+      {},
+      { timeout: 4500 }
+    );
+    expect(titleEl).toBeInTheDocument();
+
+    const resolved = resolveArticleImage({
+      id: 'nov-2026-tech-bulletin',
+      featuredImageUrl: '/images/blog-nov-2026-tech-bulletin.jpg',
+    });
+    expect(resolved).toBe('/images/blog-nov-2026-tech-bulletin.jpg');
+
+    await user.click(titleEl);
+
+    expect(
+      await screen.findByText(/1\. Artificial Intelligence: Innovation Meets Emerging Cyber Threats/i)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/7\. The Talent Perspective: Skills That Will Shape 2027/i)
+    ).toBeInTheDocument();
   });
 });
