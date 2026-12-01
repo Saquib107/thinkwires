@@ -117,8 +117,8 @@ describe('Blog Pipeline - Frontend Components & Display', () => {
     expect(clean).toContain('https://example.com/chart.png');
   });
 
-  it('displays the November 2026 Technology Bulletin blog directly on BlogPage and opens full reader modal', async () => {
-    const { user } = renderWithProviders(<BlogPage />);
+  it('displays the November 2026 Technology Bulletin blog first on BlogPage and opens full reader modal', async () => {
+    const { user, container } = renderWithProviders(<BlogPage />);
 
     const titleEl = await screen.findByText(
       /November 2026 Technology Bulletin: AI, Cloud & Cybersecurity/i,
@@ -126,6 +126,9 @@ describe('Blog Pipeline - Frontend Components & Display', () => {
       { timeout: 4500 }
     );
     expect(titleEl).toBeInTheDocument();
+
+    const firstCardTitle = container.querySelector('.BlogGrid-container .FigmaBlogCard-title');
+    expect(firstCardTitle).toHaveTextContent(/November 2026 Technology Bulletin/i);
 
     const resolved = resolveArticleImage({
       id: 'nov-2026-tech-bulletin',

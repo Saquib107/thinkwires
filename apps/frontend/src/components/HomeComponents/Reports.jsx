@@ -45,22 +45,37 @@ const Reports = () => {
   const [isPaused, setIsPaused] = useState(false);
   const [isHovered, setIsHovered] = useState(false);
 
-  // Combine featured flagship paper and all published blog articles
+  // Combine published blog articles and featured flagship paper, placing the latest bulletin first
   const allArticles = useMemo(() => {
     const list = [];
+    const addUnique = (art) => {
+      if (!art) return;
+      const exists = list.some(
+        (item) =>
+          (item.id && art.id && item.id === art.id) ||
+          (item.slug && art.slug && item.slug === art.slug)
+      );
+      if (!exists) {
+        list.push(art);
+      }
+    };
+
+    const pinned = Array.isArray(blogArticles)
+      ? blogArticles.find(
+          (a) =>
+            a.id === 'nov-2026-tech-bulletin' ||
+            a.slug === 'november-2026-technology-bulletin-ai-cloud-cybersecurity'
+        )
+      : null;
+    if (pinned) {
+      addUnique(pinned);
+    }
+
     if (featuredArticle && featuredArticle.id) {
-      list.push(featuredArticle);
+      addUnique(featuredArticle);
     }
     if (Array.isArray(blogArticles)) {
-      blogArticles.forEach((art) => {
-        if (
-          !list.some(
-            (item) => item.id === art.id || (item.slug && item.slug === art.slug)
-          )
-        ) {
-          list.push(art);
-        }
-      });
+      blogArticles.forEach(addUnique);
     }
     return list;
   }, [featuredArticle, blogArticles]);

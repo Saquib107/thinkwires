@@ -208,6 +208,12 @@ export const getAllArticles = async ({ q, category, status = 'published' } = {})
     );
   }
 
+  filtered.sort((a, b) => {
+    const timeA = Date.parse(a.publishedAt || a.createdAt || 0) || 0;
+    const timeB = Date.parse(b.publishedAt || b.createdAt || 0) || 0;
+    return timeB - timeA;
+  });
+
   return filtered;
 };
 

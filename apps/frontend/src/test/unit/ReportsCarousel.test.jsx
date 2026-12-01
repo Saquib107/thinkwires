@@ -20,6 +20,7 @@ describe('Reports Carousel Component & Badge Layout', () => {
 
     const cards = container.querySelectorAll('.Reports-card');
     expect(cards.length).toBe(slides.length);
+    expect(cards[0]).toHaveTextContent(/November 2026 Technology Bulletin/i);
   });
 
   it('renders image container with top-left category badge and top-right reading badge', () => {

@@ -524,7 +524,49 @@ const blogSlice = createSlice({
       .addCase(fetchArticles.fulfilled, (state, action) => {
         state.status = 'succeeded';
         if (action.payload && Array.isArray(action.payload)) {
-          state.articles = action.payload;
+          const pinned = figmaArticlesGrid[0];
+          const params = action.meta?.arg || {};
+          const query = (params.q || '').trim().toLowerCase();
+          const cat = params.category || 'all';
+
+          const matchesQuery =
+            !query ||
+            pinned.title.toLowerCase().includes(query) ||
+            pinned.excerpt.toLowerCase().includes(query) ||
+            pinned.category.toLowerCase().includes(query);
+
+          const matchesCategory =
+            !cat ||
+            cat === 'all' ||
+            cat === 'All' ||
+            cat.startsWith('All Insights') ||
+            cat === pinned.category ||
+            cat === pinned.badge;
+
+          const existingIdx = action.payload.findIndex(
+            (a) =>
+              a.id === pinned.id ||
+              a.articleId === pinned.id ||
+              a.slug === pinned.slug
+          );
+
+          if (existingIdx !== -1) {
+            const existing = action.payload[existingIdx];
+            const merged = {
+              ...pinned,
+              ...existing,
+              body: existing.body || pinned.body,
+              featuredImageUrl:
+                existing.featuredImageUrl || pinned.featuredImageUrl,
+              imageUrl: existing.imageUrl || pinned.imageUrl,
+            };
+            const rest = action.payload.filter((_, i) => i !== existingIdx);
+            state.articles = [merged, ...rest];
+          } else if (matchesQuery && matchesCategory) {
+            state.articles = [pinned, ...action.payload];
+          } else {
+            state.articles = action.payload;
+          }
         }
       })
       .addCase(fetchArticles.rejected, (state, action) => {
