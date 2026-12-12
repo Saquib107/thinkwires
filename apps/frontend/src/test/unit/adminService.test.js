@@ -252,5 +252,18 @@ describe('adminService Security & Session Management (Unit Tests)', () => {
 
       await expect(adminApi.getMe()).rejects.toThrow(/non-JSON response/i);
     });
+
+    it('rejects 200 OK login responses missing a user object', async () => {
+      vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ success: false }),
+      });
+
+      await expect(
+        adminApi.login('superadmin@thinkwires.com', 'SecurePassword123!')
+      ).rejects.toThrow(/invalid session payload/i);
+      expect(isAdminAuthenticated()).toBe(false);
+    });
   });
 });

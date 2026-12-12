@@ -241,12 +241,14 @@ export const candidateCsrfProtection = (req, res, next) => {
   // Exempt public entrypoints that lack established cookie sessions
   const isAuthRoute =
     req.path === '/auth/login' ||
+    req.path === '/auth/google' ||
     req.path === '/auth/logout' ||
     req.path === '/auth/register' ||
     req.path === '/auth/csrf-token' ||
     req.path === '/auth/forgot-password' ||
     req.path === '/auth/reset-password' ||
     req.originalUrl?.includes('/auth/login') ||
+    req.originalUrl?.includes('/auth/google') ||
     req.originalUrl?.includes('/auth/logout') ||
     req.originalUrl?.includes('/auth/register') ||
     req.originalUrl?.includes('/auth/csrf-token');

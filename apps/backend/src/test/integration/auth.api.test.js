@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { api, getCandidateAuthCookie } from '../test-helper.js';
+import Candidate from '../../models/candidate.mongo.model.js';
 
 describe('Auth API (Integration Tests)', () => {
   const uniqueEmail = `test.candidate.${Date.now()}@thinkwires.com`;
@@ -158,6 +159,21 @@ describe('Auth API (Integration Tests)', () => {
         c.startsWith('thinkwires_candidate_jwt=')
       );
       expect(expiredCookie).toMatch(/Expires=Thu, 01 Jan 1970/);
+    });
+  });
+
+  describe('Candidate Schema & Google Avatar Compatibility', () => {
+    it('validates custom avatarType used by Google Sign-In', async () => {
+      const candidate = new Candidate({
+        name: 'Google Candidate',
+        email: 'google.avatar.check@thinkwires.com',
+        authProvider: 'google',
+        googleId: 'google-sub-avatar-1',
+        avatarUrl: 'https://lh3.googleusercontent.com/a/default-user',
+        avatarType: 'custom',
+      });
+
+      await expect(candidate.validate()).resolves.toBeUndefined();
     });
   });
 });

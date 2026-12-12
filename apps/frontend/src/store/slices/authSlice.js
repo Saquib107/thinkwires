@@ -33,10 +33,18 @@ export const setCandidateSessionHint = (active) => {
  * returns HTML (e.g. 404/502 from proxy or static host).
  */
 const safeParseJson = async (response, defaultErrorMessage = 'Request failed') => {
-  const contentType = response.headers.get('content-type') || '';
-  if (contentType.includes('application/json')) {
+  const contentType = response.headers?.get?.('content-type') || '';
+  const isHtml = contentType.includes('text/html');
+  const shouldParseJson =
+    contentType.includes('application/json') ||
+    (!contentType && typeof response.json === 'function');
+
+  if (shouldParseJson && !isHtml) {
     try {
-      return await response.json();
+      const parsed = await response.json();
+      if (parsed && typeof parsed === 'object') {
+        return parsed;
+      }
     } catch {
       // JSON parse failed
     }
@@ -47,11 +55,18 @@ const safeParseJson = async (response, defaultErrorMessage = 'Request failed') =
         'Backend service unreachable (404 Not Found). Please verify your backend API URL.'
       );
     }
+    if (response.status === 405) {
+      throw new Error(
+        'API endpoint rejected the request method (HTTP 405). Please verify your backend API URL configuration.'
+      );
+    }
     throw new Error(
-      `${defaultErrorMessage} (HTTP ${response.status} ${response.statusText})`
+      `${defaultErrorMessage} (HTTP ${response.status} ${response.statusText || ''})`.trim()
     );
   }
-  return {};
+  throw new Error(
+    `${defaultErrorMessage}: Server returned an unexpected non-JSON response. Please verify your backend API URL.`
+  );
 };
 
 /**
@@ -69,6 +84,7 @@ export const checkAuthSession = createAsyncThunk(
       });
 
       if (!response.ok) {
+        clearCandidateToken();
         setCandidateSessionHint(false);
         return rejectWithValue('Not authenticated');
       }
@@ -78,6 +94,7 @@ export const checkAuthSession = createAsyncThunk(
         setCandidateSessionHint(true);
         return data.candidate;
       }
+      clearCandidateToken();
       setCandidateSessionHint(false);
       return rejectWithValue('Unauthenticated');
     } catch (err) {
@@ -111,6 +128,12 @@ export const loginUser = createAsyncThunk(
       if (!response.ok) {
         return rejectWithValue(
           data.error || 'Login failed. Please check your credentials.'
+        );
+      }
+
+      if (!data || !data.candidate) {
+        return rejectWithValue(
+          data?.error || 'Login failed: Invalid server response.'
         );
       }
 
@@ -166,6 +189,12 @@ export const registerUser = createAsyncThunk(
         return rejectWithValue(data.error || 'Registration failed.');
       }
 
+      if (!data || !data.candidate) {
+        return rejectWithValue(
+          data?.error || 'Registration failed: Invalid server response.'
+        );
+      }
+
       if (data.token) {
         setCandidateToken(data.token);
       }
@@ -208,6 +237,12 @@ export const googleAuthUser = createAsyncThunk(
       if (!response.ok) {
         return rejectWithValue(
           data.error || 'Google authentication failed. Please try again.'
+        );
+      }
+
+      if (!data || !data.candidate) {
+        return rejectWithValue(
+          data?.error || 'Google authentication failed: Invalid server response.'
         );
       }
 

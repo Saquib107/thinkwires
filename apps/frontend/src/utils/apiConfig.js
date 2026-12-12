@@ -120,7 +120,14 @@ if (typeof window !== 'undefined' && typeof window.fetch === 'function') {
           init.headers = headers;
         }
 
-        const candidateToken = getCandidateToken();
+        const requestUrl =
+          typeof resource === 'string'
+            ? resource
+            : resource && typeof resource === 'object' && resource.url
+              ? resource.url
+              : '';
+        const isAdminEndpoint = requestUrl.includes('/admin/');
+        const candidateToken = isAdminEndpoint ? null : getCandidateToken();
         const csrf = getCsrfToken();
 
         if (headers instanceof Headers) {

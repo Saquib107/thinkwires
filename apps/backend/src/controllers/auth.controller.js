@@ -64,7 +64,10 @@ export const registerCandidate = async (req, res) => {
     const cleanEmail = email.toLowerCase().trim();
 
     if (mongoose.connection.readyState === 1) {
-      const existingCandidate = await Candidate.findOne({ email: cleanEmail });
+      const existingCandidate = await Candidate.findOne({
+        email: cleanEmail,
+        isDeleted: { $ne: true },
+      });
       if (existingCandidate) {
         return res.status(409).json({
           success: false,
@@ -137,6 +140,10 @@ export const registerCandidate = async (req, res) => {
         name: candidate.name,
         email: candidate.email,
         phone: candidate.phone,
+        avatarUrl: candidate.avatarUrl || '',
+        avatarType: candidate.avatarType || 'initials',
+        authProvider: candidate.authProvider || 'local',
+        dpdpConsent: candidate.dpdpConsent,
         status: candidate.status,
       },
     });
@@ -164,9 +171,10 @@ export const loginCandidate = async (req, res) => {
     let candidate = null;
 
     if (mongoose.connection.readyState === 1) {
-      candidate = await Candidate.findOne({ email: cleanEmail }).select(
-        '+password'
-      );
+      candidate = await Candidate.findOne({
+        email: cleanEmail,
+        isDeleted: { $ne: true },
+      }).select('+password');
     } else {
       if (process.env.NODE_ENV === 'production') {
         return res.status(503).json({
@@ -181,6 +189,13 @@ export const loginCandidate = async (req, res) => {
       return res.status(401).json({
         success: false,
         error: 'Invalid credentials. Please verify your email and password.',
+      });
+    }
+
+    if (candidate.isActive === false) {
+      return res.status(403).json({
+        success: false,
+        error: 'Your candidate account has been deactivated.',
       });
     }
 
@@ -218,6 +233,10 @@ export const loginCandidate = async (req, res) => {
         currentRole: candidate.currentRole,
         technicalSkills: candidate.technicalSkills || [],
         experience: candidate.experience || 0,
+        avatarUrl: candidate.avatarUrl || '',
+        avatarType: candidate.avatarType || 'initials',
+        authProvider: candidate.authProvider || 'local',
+        dpdpConsent: candidate.dpdpConsent,
         status: candidate.status,
       },
     });
@@ -275,6 +294,7 @@ export const googleAuthCandidate = async (req, res) => {
 
     if (mongoose.connection.readyState === 1) {
       candidate = await Candidate.findOne({
+        isDeleted: { $ne: true },
         $or: [{ googleId }, { email: cleanEmail }],
       });
 
@@ -301,6 +321,12 @@ export const googleAuthCandidate = async (req, res) => {
           },
         });
       } else {
+        if (candidate.isActive === false) {
+          return res.status(403).json({
+            success: false,
+            error: 'Your candidate account has been deactivated.',
+          });
+        }
         let dirty = false;
         if (!candidate.googleId) {
           candidate.googleId = googleId;
@@ -363,7 +389,9 @@ export const googleAuthCandidate = async (req, res) => {
         experience: candidate.experience || 0,
         status: candidate.status,
         avatarUrl: candidate.avatarUrl || '',
+        avatarType: candidate.avatarType || (picture ? 'custom' : 'initials'),
         authProvider: candidate.authProvider || 'google',
+        dpdpConsent: candidate.dpdpConsent,
       },
     });
   } catch (error) {
@@ -398,6 +426,10 @@ export const getMe = async (req, res) => {
         githubUrl: candidate.githubUrl || '',
         linkedinUrl: candidate.linkedinUrl || '',
         bio: candidate.bio || '',
+        avatarUrl: candidate.avatarUrl || '',
+        avatarType: candidate.avatarType || 'initials',
+        authProvider: candidate.authProvider || 'local',
+        dpdpConsent: candidate.dpdpConsent,
         status: candidate.status || 'Applied',
         createdAt: candidate.createdAt,
       },

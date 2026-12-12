@@ -1,11 +1,16 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { Route, Routes } from 'react-router-dom';
 import { renderWithProviders } from '../test-utils';
 import LoginPage from '../../pages/auth/LoginPage';
 
 describe('LoginPage (Integration with MSW)', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('renders login form fields and branding', () => {
     renderWithProviders(<LoginPage />);
 
@@ -76,6 +81,65 @@ describe('LoginPage (Integration with MSW)', () => {
       expect(
         screen.getByText(/invalid email or password/i)
       ).toBeInTheDocument();
+    });
+  });
+
+  it('rejects non-JSON HTML 200 responses without marking user authenticated', async () => {
+    const user = userEvent.setup();
+    vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      headers: { get: () => 'text/html; charset=utf-8' },
+      json: async () => {
+        throw new SyntaxError("Unexpected token '<'");
+      },
+    });
+
+    const { store } = renderWithProviders(<LoginPage />);
+
+    await user.type(
+      screen.getByPlaceholderText(/name@example\.com/i),
+      'jane@thinkwires.com'
+    );
+    await user.type(
+      screen.getByPlaceholderText(/enter your password/i),
+      'Password123!'
+    );
+    await user.click(
+      screen.getByRole('button', { name: /sign in to candidate dashboard/i })
+    );
+
+    await waitFor(() => {
+      expect(screen.getByRole('alert')).toHaveTextContent(
+        /unexpected non-json response/i
+      );
+      expect(store.getState().auth.isAuthenticated).toBe(false);
+    });
+  });
+
+  it('redirects already-authenticated candidate away from /login', async () => {
+    renderWithProviders(
+      <Routes>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/candidate/dashboard" element={<div>Candidate Dashboard Target</div>} />
+      </Routes>,
+      {
+        initialEntries: ['/login'],
+        preloadedState: {
+          auth: {
+            user: { id: 'cand-1', name: 'Jane', email: 'jane@thinkwires.com' },
+            isAuthenticated: true,
+            isInitializing: false,
+            loading: false,
+            error: null,
+            successMessage: null,
+          },
+        },
+      }
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Candidate Dashboard Target')).toBeInTheDocument();
     });
   });
 });

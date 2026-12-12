@@ -55,9 +55,19 @@ const AdminLoginPage = () => {
       setLoading(true);
       const res = await adminApi.login(email.trim(), password);
 
-      const targetPath =
-        location.state?.from ||
-        (res.user?.role === 'cms_admin' ? '/admin/cms' : '/admin');
+      const role = (res.user?.role || '').toLowerCase();
+      const fromPath = location.state?.from;
+      let targetPath = role === 'cms_admin' ? '/admin/cms' : '/admin';
+
+      if (fromPath) {
+        if (role === 'cms_admin') {
+          targetPath = fromPath.startsWith('/admin/cms') ? fromPath : '/admin/cms';
+        } else if (role === 'admin') {
+          targetPath = fromPath.startsWith('/admin/cms') ? '/admin' : fromPath;
+        } else {
+          targetPath = fromPath;
+        }
+      }
 
       navigate(targetPath, { replace: true });
     } catch (err) {

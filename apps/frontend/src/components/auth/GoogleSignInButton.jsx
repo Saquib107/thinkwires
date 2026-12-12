@@ -60,8 +60,13 @@ const GoogleSignInButton = ({ mode = 'signin', onSuccess }) => {
   const dispatch = useDispatch();
   const { loading } = useSelector((state) => state.auth);
   const buttonContainerRef = useRef(null);
+  const onSuccessRef = useRef(onSuccess);
   const [gsiReady, setGsiReady] = useState(false);
   const [configNotice, setConfigNotice] = useState('');
+
+  useEffect(() => {
+    onSuccessRef.current = onSuccess;
+  }, [onSuccess]);
 
   const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID?.trim() || '';
 
@@ -83,8 +88,8 @@ const GoogleSignInButton = ({ mode = 'signin', onSuccess }) => {
             const resultAction = await dispatch(
               googleAuthUser({ credential: response.credential })
             );
-            if (googleAuthUser.fulfilled.match(resultAction) && onSuccess) {
-              onSuccess();
+            if (googleAuthUser.fulfilled.match(resultAction) && onSuccessRef.current) {
+              onSuccessRef.current();
             }
           },
         });
@@ -118,7 +123,7 @@ const GoogleSignInButton = ({ mode = 'signin', onSuccess }) => {
     return () => {
       cancelled = true;
     };
-  }, [clientId, dispatch, mode, onSuccess]);
+  }, [clientId, dispatch, mode]);
 
   const handleFallbackClick = () => {
     setConfigNotice(

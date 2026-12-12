@@ -301,6 +301,11 @@ export const adminApi = {
       body: JSON.stringify({ email, password }),
     });
     const json = await parseAdminResponse(res, 'Login failed');
+    if (!json || !json.user) {
+      throw new Error(
+        json?.error || 'Login failed: Server returned an invalid session payload.'
+      );
+    }
     if (json.csrfToken) {
       setCsrfToken(json.csrfToken);
     }

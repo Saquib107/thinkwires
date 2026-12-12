@@ -93,7 +93,8 @@ const AuthSessionInitializer = () => {
       pathname.startsWith('/candidate-portal') ||
       pathname.startsWith('/portal') ||
       pathname.startsWith('/candidate') ||
-      pathname.startsWith('/jobs/apply');
+      pathname.startsWith('/jobs/apply') ||
+      /^\/jobs\/[^/]+\/apply/.test(pathname);
 
     if (hasCandidateSessionHint() || isCandidateRoute) {
       hasAttemptedCandidateCheck.current = true;

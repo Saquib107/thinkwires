@@ -132,7 +132,7 @@ const candidateSchema = new mongoose.Schema(
     },
     avatarType: {
       type: String,
-      enum: ['upload', 'preset', 'monogram', 'initials'],
+      enum: ['upload', 'preset', 'monogram', 'initials', 'custom'],
       default: 'initials',
     },
     benchAvatarCode: {

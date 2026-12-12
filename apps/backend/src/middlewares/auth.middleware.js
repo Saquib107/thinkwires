@@ -402,7 +402,7 @@ export const requireCandidateAuth = async (req, res, next) => {
       candidate = await Candidate.findById(decoded.id).select(
         '-password -resetPasswordToken -resetPasswordExpire'
       );
-      if (!candidate) {
+      if (!candidate || candidate.isDeleted === true) {
         return res.status(401).json({
           success: false,
           authenticated: false,
@@ -590,7 +590,7 @@ export const optionalCandidateAuth = async (req, res, next) => {
           const candidate = await Candidate.findById(decoded.id).select(
             '-password'
           );
-          if (candidate) {
+          if (candidate && candidate.isDeleted !== true && candidate.isActive !== false) {
             req.candidate = candidate;
           }
         } else {

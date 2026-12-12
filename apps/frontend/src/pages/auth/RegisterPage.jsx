@@ -1,4 +1,4 @@
-import React, { useState, useCallback } from 'react';
+import React, { useState, useCallback, useEffect } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { useDispatch, useSelector } from 'react-redux';
@@ -36,7 +36,19 @@ const RegisterPage = () => {
   const navigate = useNavigate();
   const dispatch = useDispatch();
 
-  const { loading, error } = useSelector((state) => state.auth);
+  const { loading, error, isAuthenticated, isInitializing } = useSelector(
+    (state) => state.auth
+  );
+
+  useEffect(() => {
+    if (!isInitializing && isAuthenticated) {
+      const destination = getSafeRedirectUrl(
+        searchParams,
+        '/candidate/dashboard'
+      );
+      navigate(destination, { replace: true });
+    }
+  }, [isAuthenticated, isInitializing, navigate, searchParams]);
 
   // Preserve redirect query parameter throughout authentication flow
   const redirectParam = searchParams.get('redirect');
